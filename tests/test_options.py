@@ -1005,6 +1005,21 @@ def test_show_envvar_auto_prefix(runner):
     assert "TEST_ARG1" in result.output
 
 
+@pytest.mark.parametrize("allow_from_autoenv", [True, False])
+def test_missing_option_shows_auto_envvar(runner, allow_from_autoenv):
+    @click.command()
+    @click.option(
+        "--port", required=True, show_envvar=True, allow_from_autoenv=allow_from_autoenv
+    )
+    def cmd(port):
+        pass
+
+    result = runner.invoke(cmd, [], auto_envvar_prefix="TEST", env={"TEST_PORT": None})
+    assert result.exit_code == 2
+    suffix = " (env var: 'TEST_PORT')" if allow_from_autoenv else ""
+    assert f"Error: Missing option '--port'{suffix}." in result.output
+
+
 def test_show_envvar_auto_prefix_dash_in_command(runner):
     @click.group()
     def cli():
